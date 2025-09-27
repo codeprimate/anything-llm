@@ -4,7 +4,32 @@ networks:
   anything-llm:
     driver: bridge
 
+volumes:
+  ollama_data:
+    driver: local
+  anythingllm_data:
+    driver: local
+
 services:
+  ollama:
+    image: ollama/ollama:0.12.3
+    container_name: ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_NUM_PARALLEL=4
+      - OLLAMA_MAX_LOADED_MODELS=1
+    restart: unless-stopped
+    platform: linux/arm64
+    deploy:
+      resources:
+        limits:
+          memory: 24G
+        reservations:
+          memory: 16G
+    networks:
+      - anything-llm
+
   anything-llm:
     container_name: anythingllm
     build:
@@ -17,15 +42,45 @@ services:
       - SYS_ADMIN
     volumes:
       - "./.env:/app/server/.env"
-      - "../server/storage:/app/server/storage"
-      - "../collector/hotdir/:/app/collector/hotdir"
-      - "../collector/outputs/:/app/collector/outputs"
+      - anythingllm_data:/app/data
     user: "${UID:-1000}:${GID:-1000}"
     ports:
       - "3001:3001"
     env_file:
       - .env
+    environment:
+      # LLM Configuration
+      - LLM_PROVIDER=ollama
+      - OLLAMA_BASE_PATH=http://ollama:11434
+      - OLLAMA_MODEL_PREF=qwen3:4b-instruct
+      - OLLAMA_MODEL_TOKEN_LIMIT=8192
+      - OLLAMA_KEEP_ALIVE_TIMEOUT=600
+      - OLLAMA_PERFORMANCE_MODE=high
+      
+      # Embedding Configuration
+      - EMBEDDING_ENGINE=ollama
+      - EMBEDDING_BASE_PATH=http://ollama:11434
+      - EMBEDDING_MODEL_PREF=nomic-embed-text:latest
+      - EMBEDDING_MODEL_MAX_CHUNK_LENGTH=8192
+      
+      # System Configuration
+      - VECTOR_DB=lancedb
+      - STORAGE_DIR=/app/data
+      
+      # M2 Optimizations
+      - NODE_OPTIONS="--max-old-space-size=4096"
+      
+      # Other settings
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    platform: linux/arm64
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+        reservations:
+          memory: 4G
     networks:
       - anything-llm
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
