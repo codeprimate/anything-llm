@@ -71,7 +71,7 @@ services:
       
       # System Configuration
       - VECTOR_DB=lancedb
-      - STORAGE_DIR=/app/data
+      - STORAGE_DIR=/app/server/storage
       
       # M2 Optimizations
       - NODE_OPTIONS="--max-old-space-size=4096"
