@@ -13,6 +13,7 @@ class DeepSeekLLM {
   constructor(embedder = null, modelPreference = null) {
     if (!process.env.DEEPSEEK_API_KEY)
       throw new Error("No DeepSeek API key was set.");
+    this.className = "DeepSeekLLM";
     const { OpenAI: OpenAIApi } = require("openai");
 
     this.openai = new OpenAIApi({
@@ -29,11 +30,13 @@ class DeepSeekLLM {
 
     this.embedder = embedder ?? new NativeEmbedder();
     this.defaultTemp = 0.7;
-    this.log("Initialized with model:", this.model);
+    this.log(
+      `Initialized ${this.model} with context window ${this.promptWindowLimit()}`
+    );
   }
 
   log(text, ...args) {
-    console.log(`\x1b[36m[${this.constructor.name}]\x1b[0m ${text}`, ...args);
+    console.log(`\x1b[36m[${this.className}]\x1b[0m ${text}`, ...args);
   }
 
   #appendContext(contextTexts = []) {
@@ -53,11 +56,11 @@ class DeepSeekLLM {
   }
 
   static promptWindowLimit(modelName) {
-    return MODEL_MAP.deepseek[modelName] ?? 8192;
+    return MODEL_MAP.get("deepseek", modelName) ?? 8192;
   }
 
   promptWindowLimit() {
-    return MODEL_MAP.deepseek[this.model] ?? 8192;
+    return MODEL_MAP.get("deepseek", this.model) ?? 8192;
   }
 
   async isValidChatCompletionModel(modelName = "") {
@@ -127,6 +130,8 @@ class DeepSeekLLM {
         total_tokens: result.output.usage.total_tokens || 0,
         outputTps: result.output.usage.completion_tokens / result.duration,
         duration: result.duration,
+        model: this.model,
+        timestamp: new Date(),
       },
     };
   }
@@ -137,16 +142,17 @@ class DeepSeekLLM {
         `DeepSeek chat: ${this.model} is not valid for chat completion!`
       );
 
-    const measuredStreamRequest = await LLMPerformanceMonitor.measureStream(
-      this.openai.chat.completions.create({
+    const measuredStreamRequest = await LLMPerformanceMonitor.measureStream({
+      func: this.openai.chat.completions.create({
         model: this.model,
         stream: true,
         messages,
         temperature,
       }),
       messages,
-      false
-    );
+      runPromptTokenCalculation: false,
+      modelTag: this.model,
+    });
 
     return measuredStreamRequest;
   }

@@ -64,7 +64,7 @@ AnythingLLM اسناد شما را به اشیایی به نام `workspaces` ت
 - 🖼️ **پشتیبانی از چند مدل (هم LLMهای متن‌باز و هم تجاری!)**
 - 👤 پشتیبانی از چند کاربر و سیستم مجوزها _فقط در نسخه Docker_
 - 🦾 عامل‌ها در فضای کاری شما (مرور وب، اجرای کد و غیره)
-- 💬 [ویجت چت قابل جاسازی سفارشی برای وب‌سایت شما](./embed/README.md) _فقط در نسخه Docker_
+- 💬 [ویجت چت قابل جاسازی سفارشی برای وب‌سایت شما](../embed/README.md) _فقط در نسخه Docker_
 - 📖 پشتیبانی از انواع مختلف سند (PDF، TXT، DOCX و غیره)
 - رابط کاربری ساده چت با قابلیت کشیدن و رها کردن و استنادهای واضح
 - ۱۰۰٪ آماده استقرار در فضای ابری
@@ -102,7 +102,9 @@ AnythingLLM اسناد شما را به اشیایی به نام `workspaces` ت
 - [Text Generation Web UI](https://github.com/oobabooga/text-generation-webui)
 - [Apipie](https://apipie.ai/)
 - [xAI](https://x.ai/)
+- [Z.AI (chat models)](https://z.ai/model-api)
 - [Novita AI (chat models)](https://novita.ai/model-api/product/llm-api?utm_source=github_anything-llm&utm_medium=github_readme&utm_campaign=link)
+- [PPIO](https://ppinfra.com?utm_source=github_anything-llm)
 
 <div dir="rtl">
 
@@ -136,6 +138,7 @@ AnythingLLM اسناد شما را به اشیایی به نام `workspaces` ت
 **پایگاه‌های داده برداری:**
 
 - [LanceDB](https://github.com/lancedb/lancedb) (پیش‌فرض)
+- [PGVector](https://github.com/pgvector/pgvector)
 - [Astra DB](https://www.datastax.com/products/datastax-astra)
 - [Pinecone](https://pinecone.io)
 - [Chroma](https://trychroma.com)
@@ -174,7 +177,7 @@ Mintplex Labs و جامعه کاربران، روش‌ها، اسکریپت‌ه
 
 <div dir="rtl">
 
-[یا راه‌اندازی نمونه تولیدی AnythingLLM بدون Docker →](./BARE_METAL.md)
+[یا راه‌اندازی نمونه تولیدی AnythingLLM بدون Docker →](../BARE_METAL.md)
 
 ## راه‌اندازی برای توسعه
 
@@ -184,9 +187,9 @@ Mintplex Labs و جامعه کاربران، روش‌ها، اسکریپت‌ه
 - `yarn dev:frontend` برای راه‌اندازی فرانت‌اند به صورت محلی (از ریشه مخزن).
 - `yarn dev:collector` برای اجرای جمع‌کننده اسناد (از ریشه مخزن).
 
-[درباره اسناد بیشتر بدانید](./server/storage/documents/DOCUMENTS.md)
+[درباره اسناد بیشتر بدانید](../server/storage/documents/DOCUMENTS.md)
 
-[درباره کش‌کردن بردار بیشتر بدانید](./server/storage/vector-cache/VECTOR_CACHE.md)
+[درباره کش‌کردن بردار بیشتر بدانید](../server/storage/vector-cache/VECTOR_CACHE.md)
 
 ## تله‌متری و حریم خصوصی
 
@@ -258,7 +261,7 @@ AnythingLLM توسط Mintplex Labs Inc دارای ویژگی تله‌متری �
 <div dir="ltr" align="left">
 
 Copyright © 2025 [Mintplex Labs][profile-link]. <br />
-This project is [MIT](./LICENSE) licensed.
+This project is [MIT](../LICENSE) licensed.
 </div>
 <!-- LINK GROUP -->
 

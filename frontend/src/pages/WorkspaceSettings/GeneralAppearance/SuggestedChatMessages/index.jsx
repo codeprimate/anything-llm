@@ -98,13 +98,13 @@ export default function SuggestedChatMessages({ slug }) {
         <p className="text-white text-opacity-60 text-xs font-medium py-1.5">
           {t("general.message.description")}
         </p>
-        <p className="text-white text-opacity-60 text-sm font-medium mt-6">
+        <div className="text-white text-opacity-60 text-sm font-medium mt-6">
           <PreLoader size="4" />
-        </p>
+        </div>
       </div>
     );
   return (
-    <div className="w-screen mt-6">
+    <div className="w-full mt-6">
       <div className="flex flex-col">
         <label className="block input-label">
           {t("general.message.title")}

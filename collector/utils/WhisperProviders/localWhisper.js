@@ -64,52 +64,21 @@ class LocalWhisper {
     try {
       let buffer;
       const wavefile = require("wavefile");
-      const ffmpeg = require("fluent-ffmpeg");
+      const { FFMPEGWrapper } = require("./ffmpeg");
+      const ffmpeg = new FFMPEGWrapper();
       const outFolder = path.resolve(__dirname, `../../storage/tmp`);
       if (!fs.existsSync(outFolder))
         fs.mkdirSync(outFolder, { recursive: true });
 
-      const fileExtension = path.extname(sourcePath).toLowerCase();
-      if (fileExtension !== ".wav") {
-        this.#log(
-          `File conversion required! ${fileExtension} file detected - converting to .wav`
+      const outputFile = path.resolve(outFolder, `${v4()}.wav`);
+      const success = ffmpeg.convertAudioToWav(sourcePath, outputFile);
+      if (!success)
+        throw new Error(
+          "[Conversion Failed]: Could not convert file to .wav format!"
         );
-        const outputFile = path.resolve(outFolder, `${v4()}.wav`);
-        const convert = new Promise((resolve) => {
-          ffmpeg(sourcePath)
-            .toFormat("wav")
-            .on("error", (error) => {
-              this.#log(`Conversion Error! ${error.message}`);
-              resolve(false);
-            })
-            .on("progress", (progress) =>
-              this.#log(
-                `Conversion Processing! ${progress.targetSize}KB converted`
-              )
-            )
-            .on("end", () => {
-              this.#log(`Conversion Complete! File converted to .wav!`);
-              resolve(true);
-            })
-            .save(outputFile);
-        });
-        const success = await convert;
-        if (!success)
-          throw new Error(
-            "[Conversion Failed]: Could not convert file to .wav format!"
-          );
 
-        const chunks = [];
-        const stream = fs.createReadStream(outputFile);
-        for await (let chunk of stream) chunks.push(chunk);
-        buffer = Buffer.concat(chunks);
-        fs.rmSync(outputFile);
-      } else {
-        const chunks = [];
-        const stream = fs.createReadStream(sourcePath);
-        for await (let chunk of stream) chunks.push(chunk);
-        buffer = Buffer.concat(chunks);
-      }
+      buffer = fs.readFileSync(outputFile);
+      fs.rmSync(outputFile);
 
       const wavFile = new wavefile.WaveFile(buffer);
       try {
@@ -119,6 +88,9 @@ class LocalWhisper {
         throw new Error(`Invalid audio file: ${error.message}`);
       }
 
+      // Although we use ffmpeg to convert to the correct format (16k hz 32f),
+      // different versions of ffmpeg produce different results based on the
+      // environment. To ensure consistency, we convert to the correct format again.
       wavFile.toBitDepth("32f");
       wavFile.toSampleRate(16000);
 
@@ -153,9 +125,9 @@ class LocalWhisper {
     try {
       // Convert ESM to CommonJS via import so we can load this library.
       const pipeline = (...args) =>
-        import("@xenova/transformers").then(({ pipeline }) =>
-          pipeline(...args)
-        );
+        import("@xenova/transformers").then(({ pipeline }) => {
+          return pipeline(...args);
+        });
       return await pipeline("automatic-speech-recognition", this.model, {
         cache_dir: this.cacheDir,
         ...(!fs.existsSync(this.modelPath)
@@ -173,16 +145,22 @@ class LocalWhisper {
           : {}),
       });
     } catch (error) {
-      this.#log("Failed to load the native whisper model:", error);
-      throw error;
+      let errMsg = error.message;
+      if (errMsg.includes("Could not locate file")) {
+        errMsg =
+          "The native whisper model failed to download from the huggingface.co CDN. Your internet connection may be unstable or blocked by Huggingface.co - you will need to download the model manually and place it in the storage/models folder to use local Whisper transcription.";
+      }
+
+      this.#log(
+        `Failed to load the native whisper model: ${errMsg}`,
+        error.stack
+      );
+      throw new Error(errMsg);
     }
   }
 
   async processFile(fullFilePath, filename) {
     try {
-      const transcriberPromise = new Promise((resolve) =>
-        this.client().then((client) => resolve(client))
-      );
       const audioDataPromise = new Promise((resolve) =>
         this.#convertToWavAudioData(fullFilePath).then((audioData) =>
           resolve(audioData)
@@ -190,7 +168,7 @@ class LocalWhisper {
       );
       const [audioData, transcriber] = await Promise.all([
         audioDataPromise,
-        transcriberPromise,
+        this.client(),
       ]);
 
       if (!audioData) {

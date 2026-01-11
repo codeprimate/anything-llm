@@ -16,7 +16,7 @@ const memory = {
           tracker: new Deduplicator(),
           name: this.name,
           description:
-            "Search against local documents for context that is relevant to the query or store a snippet of text into memory for retrieval later. Storing information should only be done when the user specifically requests for information to be remembered or saved to long-term memory. You should use this tool before search the internet for information. Do not use this tool unless you are explicity told to 'remember' or 'store' information.",
+            "Search against local documents for context that is relevant to the query or store a snippet of text into memory for retrieval later. Storing information should only be done when the user specifically requests for information to be remembered or saved to long-term memory. You should use this tool before search the internet for information. Do not use this tool unless you are explicitly told to 'remember' or 'store' information.",
           examples: [
             {
               prompt: "What is AnythingLLM?",
@@ -67,7 +67,11 @@ const memory = {
           },
           handler: async function ({ action = "", content = "" }) {
             try {
-              if (this.tracker.isDuplicate(this.name, { action, content }))
+              const { isDuplicate } = this.tracker.isDuplicate(this.name, {
+                action,
+                content,
+              });
+              if (isDuplicate)
                 return `This was a duplicated call and it's output will be ignored.`;
 
               let response = "There was nothing to do.";

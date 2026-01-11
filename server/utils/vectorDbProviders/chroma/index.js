@@ -129,12 +129,10 @@ const Chroma = {
       queryEmbeddings: queryVector,
       nResults: topN,
     });
+
     response.ids[0].forEach((_, i) => {
-      if (
-        this.distanceToSimilarity(response.distances[0][i]) <
-        similarityThreshold
-      )
-        return;
+      const similarity = this.distanceToSimilarity(response.distances[0][i]);
+      if (similarity < similarityThreshold) return;
 
       if (
         filterIdentifiers.includes(sourceIdentifier(response.metadatas[0][i]))
@@ -144,9 +142,10 @@ const Chroma = {
         );
         return;
       }
+
       result.contextTexts.push(response.documents[0][i]);
       result.sourceDocuments.push(response.metadatas[0][i]);
-      result.scores.push(this.distanceToSimilarity(response.distances[0][i]));
+      result.scores.push(similarity);
     });
 
     return result;
@@ -194,12 +193,13 @@ const Chroma = {
       if (!pageContent || pageContent.length == 0) return false;
 
       console.log("Adding new vectorized document into namespace", namespace);
-      if (skipCache) {
+      if (!skipCache) {
         const cacheResult = await cachedVectorInformation(fullFilePath);
         if (cacheResult.exists) {
           const { client } = await this.connect();
           const collection = await client.getOrCreateCollection({
             name: this.normalize(namespace),
+            // returns [-1, 1] unit vector
             metadata: { "hnsw:space": "cosine" },
           });
           const { chunks } = cacheResult;
@@ -225,9 +225,7 @@ const Chroma = {
               submission.documents.push(metadata.text);
             });
 
-            const additionResult = await collection.add(submission);
-            if (!additionResult)
-              throw new Error("Error embedding into ChromaDB", additionResult);
+            await this.smartAdd(collection, submission);
           }
 
           await DocumentVectors.bulkInsert(documentVectors);
@@ -252,10 +250,11 @@ const Chroma = {
           20
         ),
         chunkHeaderMeta: TextSplitter.buildHeaderMeta(metadata),
+        chunkPrefix: EmbedderEngine?.embeddingPrefix,
       });
       const textChunks = await textSplitter.splitText(pageContent);
 
-      console.log("Chunks created from document:", textChunks.length);
+      console.log("Snippets created from document:", textChunks.length);
       const documentVectors = [];
       const vectors = [];
       const vectorValues = await EmbedderEngine.embedChunks(textChunks);
@@ -299,13 +298,18 @@ const Chroma = {
 
       if (vectors.length > 0) {
         const chunks = [];
-
         console.log("Inserting vectorized chunks into Chroma collection.");
         for (const chunk of toChunks(vectors, 500)) chunks.push(chunk);
 
-        const additionResult = await collection.add(submission);
-        if (!additionResult)
-          throw new Error("Error embedding into ChromaDB", additionResult);
+        try {
+          await this.smartAdd(collection, submission);
+          console.log(
+            `Successfully added ${submission.ids.length} vectors to collection ${this.normalize(namespace)}`
+          );
+        } catch (error) {
+          console.error("Error adding to ChromaDB:", error);
+          throw new Error(`Error embedding into ChromaDB: ${error.message}`);
+        }
 
         await storeVectorResult(chunks, fullFilePath);
       }
@@ -329,7 +333,7 @@ const Chroma = {
     if (knownDocuments.length === 0) return;
 
     const vectorIds = knownDocuments.map((doc) => doc.vectorId);
-    await collection.delete({ ids: vectorIds });
+    await this.smartDelete(collection, vectorIds);
 
     const indexes = knownDocuments.map((doc) => doc.id);
     await DocumentVectors.deleteIds(indexes);
@@ -356,18 +360,24 @@ const Chroma = {
     }
 
     const queryVector = await LLMConnector.embedTextInput(input);
-    const { contextTexts, sourceDocuments } = await this.similarityResponse({
-      client,
-      namespace,
-      queryVector,
-      similarityThreshold,
-      topN,
-      filterIdentifiers,
-    });
+    const { contextTexts, sourceDocuments, scores } =
+      await this.similarityResponse({
+        client,
+        namespace,
+        queryVector,
+        similarityThreshold,
+        topN,
+        filterIdentifiers,
+      });
 
-    const sources = sourceDocuments.map((metadata, i) => {
-      return { metadata: { ...metadata, text: contextTexts[i] } };
-    });
+    const sources = sourceDocuments.map((metadata, i) => ({
+      metadata: {
+        ...metadata,
+        text: contextTexts[i],
+        score: scores?.[i] || null,
+      },
+    }));
+
     return {
       contextTexts,
       sources: this.curateSources(sources),
@@ -417,6 +427,30 @@ const Chroma = {
     }
 
     return documents;
+  },
+  /**
+   * This method is a wrapper around the ChromaCollection.add method.
+   * It will return true if the add was successful, false otherwise.
+   * For local deployments, this will be the same as calling the add method directly since there are no limitations.
+   * @param {import("chromadb").Collection} collection
+   * @param {{ids: string[], embeddings: number[], metadatas: Record<string, any>[], documents: string[]}[]} submissions
+   * @returns {Promise<boolean>} True if the add was successful, false otherwise.
+   */
+  smartAdd: async function (collection, submissions) {
+    await collection.add(submissions);
+    return true;
+  },
+  /**
+   * This method is a wrapper around the ChromaCollection.delete method.
+   * It will return the result of the delete method directly.
+   * For local deployments, this will be the same as calling the delete method directly since there are no limitations.
+   * @param {import("chromadb").Collection} collection
+   * @param {string[]} vectorIds
+   * @returns {Promise<boolean>} True if the delete was successful, false otherwise.
+   */
+  smartDelete: async function (collection, vectorIds) {
+    await collection.delete({ ids: vectorIds });
+    return true;
   },
 };
 

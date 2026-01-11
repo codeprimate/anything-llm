@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import System from "@/models/system";
 import showToast from "@/utils/toast";
 import { Warning } from "@phosphor-icons/react";
 import { Tooltip } from "react-tooltip";
 
 export default function ConfluenceOptions() {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [accessType, setAccessType] = useState("username");
+  const [isCloud, setIsCloud] = useState(true);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -29,6 +32,7 @@ export default function ConfluenceOptions() {
         accessToken: form.get("accessToken"),
         cloud: form.get("isCloud") === "true",
         personalAccessToken: form.get("personalAccessToken"),
+        bypassSSL: form.get("bypassSSL") === "true",
       });
 
       if (!!error) {
@@ -61,12 +65,11 @@ export default function ConfluenceOptions() {
                 <div className="flex flex-col gap-y-1 mb-4">
                   <label className="text-white text-sm font-bold flex gap-x-2 items-center">
                     <p className="font-bold text-theme-text-primary">
-                      Confluence deployment type
+                      {t("connectors.confluence.deployment_type")}
                     </p>
                   </label>
                   <p className="text-xs font-normal text-theme-text-secondary">
-                    Determine if your Confluence instance is hosted on Atlassian
-                    cloud or self-hosted.
+                    {t("connectors.confluence.deployment_type_explained")}
                   </p>
                 </div>
                 <select
@@ -76,6 +79,7 @@ export default function ConfluenceOptions() {
                   autoComplete="off"
                   spellCheck={false}
                   defaultValue="true"
+                  onChange={(e) => setIsCloud(e.target.value === "true")}
                 >
                   <option value="true">Atlassian Cloud</option>
                   <option value="false">Self-hosted</option>
@@ -85,10 +89,12 @@ export default function ConfluenceOptions() {
               <div className="flex flex-col pr-10">
                 <div className="flex flex-col gap-y-1 mb-4">
                   <label className="text-white text-sm font-bold flex gap-x-2 items-center">
-                    <p className="font-bold text-white">Confluence base URL</p>
+                    <p className="font-bold text-white">
+                      {t("connectors.confluence.base_url")}
+                    </p>
                   </label>
                   <p className="text-xs font-normal text-theme-text-secondary">
-                    This is the base URL of your Confluence space.
+                    {t("connectors.confluence.base_url_explained")}
                   </p>
                 </div>
                 <input
@@ -104,11 +110,10 @@ export default function ConfluenceOptions() {
               <div className="flex flex-col pr-10">
                 <div className="flex flex-col gap-y-1 mb-4">
                   <label className="text-white text-sm font-bold">
-                    Confluence space key
+                    {t("connectors.confluence.space_key")}
                   </label>
                   <p className="text-xs font-normal text-theme-text-secondary">
-                    This is the spaces key of your confluence instance that will
-                    be used. Usually begins with ~
+                    {t("connectors.confluence.space_key_explained")}
                   </p>
                 </div>
                 <input
@@ -124,11 +129,10 @@ export default function ConfluenceOptions() {
               <div className="flex flex-col pr-10">
                 <div className="flex flex-col gap-y-1 mb-4">
                   <label className="text-white text-sm font-bold">
-                    Confluence Auth Type
+                    {t("connectors.confluence.auth_type")}
                   </label>
                   <p className="text-xs font-normal text-theme-text-secondary">
-                    Your Confluence authentication type, eg: username and access
-                    token / personal access token.
+                    {t("connectors.confluence.auth_type_explained")}
                   </p>
                 </div>
                 <select
@@ -139,11 +143,11 @@ export default function ConfluenceOptions() {
                 >
                   {[
                     {
-                      name: "Username and Access Token",
+                      name: t("connectors.confluence.auth_type_username"),
                       value: "username",
                     },
                     {
-                      name: "Personal Access Token",
+                      name: t("connectors.confluence.auth_type_personal"),
                       value: "personalToken",
                     },
                   ].map((type) => {
@@ -160,10 +164,10 @@ export default function ConfluenceOptions() {
                   <div className="flex flex-col pr-10">
                     <div className="flex flex-col gap-y-1 mb-4">
                       <label className="text-white text-sm font-bold">
-                        Confluence Username
+                        {t("connectors.confluence.username")}
                       </label>
                       <p className="text-xs font-normal text-theme-text-secondary">
-                        Your Confluence username.
+                        {t("connectors.confluence.username_explained")}
                       </p>
                     </div>
                     <input
@@ -180,7 +184,7 @@ export default function ConfluenceOptions() {
                     <div className="flex flex-col gap-y-1 mb-4">
                       <label className="text-white text-sm font-bold flex gap-x-2 items-center">
                         <p className="font-bold text-white">
-                          Confluence Access Token
+                          {t("connectors.confluence.token")}
                         </p>
                         <Warning
                           size={14}
@@ -195,8 +199,7 @@ export default function ConfluenceOptions() {
                           clickable={true}
                         >
                           <p className="text-sm">
-                            You need to provide an access token for
-                            authentication. You can generate an access token{" "}
+                            {t("connectors.confluence.token_explained_start")}
                             <a
                               href="https://id.atlassian.com/manage-profile/security/api-tokens"
                               target="_blank"
@@ -204,14 +207,14 @@ export default function ConfluenceOptions() {
                               className="underline"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              here
+                              {t("connectors.confluence.token_explained_link")}
                             </a>
                             .
                           </p>
                         </Tooltip>
                       </label>
                       <p className="text-xs font-normal text-theme-text-secondary">
-                        Access token for authentication.
+                        {t("connectors.confluence.token_desc")}
                       </p>
                     </div>
                     <input
@@ -230,10 +233,10 @@ export default function ConfluenceOptions() {
                 <div className="flex flex-col pr-10">
                   <div className="flex flex-col gap-y-1 mb-4">
                     <label className="text-white text-sm font-bold">
-                      Confluence Personal Access Token
+                      {t("connectors.confluence.pat_token")}
                     </label>
                     <p className="text-xs font-normal text-theme-text-secondary">
-                      Your Confluence personal access token.
+                      {t("connectors.confluence.pat_token_explained")}
                     </p>
                   </div>
                   <input
@@ -250,18 +253,42 @@ export default function ConfluenceOptions() {
             </div>
           </div>
 
+          {!isCloud && (
+            <div className="w-full flex flex-col py-2">
+              <div className="w-full flex flex-col gap-4">
+                <div className="flex flex-col pr-10">
+                  <div className="flex flex-col gap-y-1 mb-4">
+                    <label className="text-white text-sm font-bold flex gap-x-2 items-center">
+                      <input
+                        type="checkbox"
+                        name="bypassSSL"
+                        className="mr-2"
+                        defaultChecked={false}
+                      />
+                      <p className="font-bold text-theme-text-primary">
+                        {t("connectors.confluence.bypass_ssl")}
+                      </p>
+                    </label>
+                    <p className="text-xs font-normal text-theme-text-secondary">
+                      {t("connectors.confluence.bypass_ssl_explained")}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-col gap-y-2 w-full pr-10">
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full justify-center border border-slate-200 px-4 py-2 rounded-lg text-dark-text text-sm font-bold items-center flex gap-x-2 bg-slate-200 hover:bg-slate-300 hover:text-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed"
+              className="mt-2 w-full justify-center border-none px-4 py-2 rounded-lg text-dark-text light:text-white text-sm font-bold items-center flex gap-x-2 bg-theme-home-button-primary hover:bg-theme-home-button-primary-hover disabled:bg-theme-home-button-primary-hover disabled:cursor-not-allowed"
             >
               {loading ? "Collecting pages..." : "Submit"}
             </button>
             {loading && (
               <p className="text-xs text-theme-text-secondary">
-                Once complete, all pages will be available for embedding into
-                workspaces.
+                {t("connectors.confluence.task_explained")}
               </p>
             )}
           </div>
