@@ -54,6 +54,8 @@ services:
       - "3001:3001"
     env_file:
       - .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       # LLM Configuration
       - LLM_PROVIDER=ollama
@@ -78,6 +80,7 @@ services:
       
       # Other settings
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - DISABLE_TELEMETRY=true
     depends_on:
       - ollama
     restart: unless-stopped
